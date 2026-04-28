@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Retirement">
+<meta name="theme-color" content="#0f1117">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Stephen & Picot — Retirement Planner</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+:root {
+  --bg:#0f1117; --surface:#181c27; --surface2:#1e2333; --border:#2a3048;
+  --accent:#e8c97a; --accent2:#7ab8e8;
+  --text:#e8e8f0; --muted:#7a82a0; --surplus:#7ae8b8; --deficit:#e87a7a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;min-height:100vh}
+.header{padding:24px 32px 18px;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:16px;background:var(--surface)}
+.header h1{font-family:'DM Serif Display',serif;font-size:26px;color:var(--accent);letter-spacing:-0.5px}
+.header .sub{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.scenario-bar{background:var(--surface2);border-bottom:1px solid var(--border);padding:10px 32px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.slabel{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-right:4px}
+.tbtn{background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:5px 14px;border-radius:4px;cursor:pointer;font-family:'DM Mono',monospace;font-size:11px;transition:all .15s}
+.tbtn.active{background:var(--accent);border-color:var(--accent);color:#0f1117;font-weight:500}
+.div{width:1px;height:20px;background:var(--border);margin:0 6px}
+.main{display:grid;grid-template-columns:280px 1fr;gap:0;min-height:calc(100vh - 116px)}
+.controls{background:var(--surface);border-right:1px solid var(--border);padding:20px;overflow-y:auto}
+.cs{margin-bottom:22px}
+.cs h3{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.cr{margin-bottom:12px}
+.cl{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:12px;color:var(--text)}
+.cv{font-family:'DM Mono',monospace;font-size:12px;color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent);height:3px;cursor:pointer}
+.kpi-bar{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--border)}
+.kpi{padding:14px 18px;border-right:1px solid var(--border)}
+.kpi:last-child{border-right:none}
+.kpi-label{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+.kpi-value{font-family:'DM Serif Display',serif;font-size:22px;line-height:1}
+.kpi-value.good{color:var(--surplus)}.kpi-value.warn{color:var(--accent)}.kpi-value.bad{color:var(--deficit)}.kpi-value.hi{color:var(--accent)}
+.kpi-sub{font-size:10px;color:var(--muted);margin-top:3px}
+.charts-area{padding:18px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 18px}
+.chart-title{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px}
+.chart-wrap{position:relative;height:220px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.table-section{background:var(--surface);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.table-header{padding:10px 16px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.tscroll{max-height:340px;overflow-y:auto}
+.data-table{width:100%;border-collapse:collapse;font-size:11px;font-family:'DM Mono',monospace}
+.data-table thead tr{border-bottom:1px solid var(--border)}
+.data-table th{padding:7px 9px;color:var(--muted);font-weight:400;font-size:10px;text-align:right;letter-spacing:.05em;white-space:nowrap}
+.data-table th:first-child{text-align:left}
+.data-table tbody tr{border-bottom:1px solid rgba(42,48,72,.5);transition:background .1s}
+.data-table tbody tr:hover{background:var(--surface2)}
+.data-table td{padding:6px 9px;text-align:right;color:var(--muted);white-space:nowrap}
+.data-table td:first-child{text-align:left;color:var(--text)}
+.data-table td.sur{color:var(--surplus)}.data-table td.def{color:var(--deficit)}
+.data-table td.hi{color:var(--accent)}.data-table td.hi2{color:var(--accent2)}
+.tag{display:inline-block;font-family:'DM Mono',monospace;font-size:9px;padding:2px 5px;border-radius:3px;letter-spacing:.05em;text-transform:uppercase;margin-right:2px}
+.tg{background:rgba(122,232,184,.12);color:var(--surplus)}
+.ty{background:rgba(232,201,122,.12);color:var(--accent)}
+.tr{background:rgba(232,122,122,.12);color:var(--deficit)}
+.tb{background:rgba(122,184,232,.12);color:var(--accent2)}
+.note-box{background:rgba(232,201,122,.06);border:1px solid rgba(232,201,122,.2);border-radius:4px;padding:9px 11px;font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
+.note-box strong{color:var(--accent)}
+.warn-box{background:rgba(232,122,122,.06);border:1px solid rgba(232,122,122,.2);border-radius:4px;padding:9px 11px;font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
+.warn-box strong{color:var(--deficit)}
+.rcol{display:flex;flex-direction:column}
+.asm{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);line-height:2}
+.asm span{color:var(--text)}.asm span.hi{color:var(--accent)}
+/* ── Tablet optimizations (Samsung Galaxy Tab and similar) ────────────────── */
+@media (max-width: 1024px) {
+  .main { grid-template-columns: 240px 1fr; }
+  .controls { padding: 14px; }
+  .cs { margin-bottom: 16px; }
+  .scenario-bar { padding: 8px 16px; gap: 6px; }
+  .tbtn { padding: 7px 12px; font-size: 12px; min-height: 36px; }
+  .kpi { padding: 10px 12px; }
+  .kpi-value { font-size: 18px; }
+  .charts-area { padding: 12px; gap: 12px; }
+  .chart-wrap { height: 190px; }
+  .data-table { font-size: 10px; }
+  .data-table td, .data-table th { padding: 5px 7px; }
+  input[type=range] { height: 20px; } /* larger touch target */
+}
+@media (max-width: 800px) {
+  /* Portrait tablet fallback — stack layout */
+  .main { grid-template-columns: 1fr; }
+  .controls { border-right: none; border-bottom: 1px solid var(--border); max-height: 320px; }
+  .two-col { grid-template-columns: 1fr; }
+}
+
+</head>
+<body>
+
+<div class="header">
+  <h1>Stephen &amp; Picot — Retirement Planner</h1>
+  <span class="sub">v3.3 · Code Review Clean · Apr 2026</span>
+</div>
+
+<div class="scenario-bar">
+  <span class="slabel">Scenario</span>
+  <button class="tbtn" onclick="setScenario('51')" id="btn51">Retire Age 51 (Jun 2031)</button>
+  <button class="tbtn active" onclick="setScenario('54')" id="btn54">Retire Age 54 (Jun 2034)</button>
+  <button class="tbtn" onclick="setScenario('57')" id="btn57">Retire Age 57 (Aug 2036)</button>
+  <button class="tbtn" onclick="setScenario('ny')" id="btnNY">Next Year (2027) — Stress Test</button>
+  <div class="div"></div>
+  <span class="slabel">Picot Disability</span>
+  <button class="tbtn active" onclick="toggleFlag('picotDisability')" id="btnDis">Disability: ON</button>
+  <div class="div"></div>
+  <span class="slabel">Inheritance</span>
+  <button class="tbtn" onclick="toggleFlag('inheritance')" id="btnInh">$2M (2026$) in 2038: OFF</button>
+  <div class="div"></div>
+  <span class="slabel">Juliana Gift</span>
+  <button class="tbtn" onclick="toggleFlag('pauseJuliana')" id="btnJul">Pause 2034–36: OFF</button>
+  <button class="tbtn" onclick="toggleFlag('noJuliana')" id="btnNoJul">Stop Gift: OFF</button>
+  <div class="div"></div>
+  <span class="slabel">Roth Conv.</span>
+  <button class="tbtn" onclick="toggleFlag('roth')" id="btnRoth">Roth Conversions: OFF</button>
+  <div class="div"></div>
+  <span class="slabel">LTC</span>
+  <button class="tbtn" onclick="toggleFlag('ltc')" id="btnLtc">LTC Reserve: OFF</button>
+  <div class="div"></div>
+  <span class="slabel">VA Beach</span>
+  <button class="tbtn active" onclick="toggleFlag('vaRentals')" id="btnVA">109/111 Rentals: ON</button>
+  <div class="div"></div>
+  <span class="slabel">Display</span>
+  <button class="tbtn" onclick="toggleFlag('realTerms')" id="btnReal">Nominal $</button>
+</div>
+
+<div class="main">
+  <div class="controls">
+    <div class="cs">
+      <h3>Portfolio Returns (Glide Path)</h3>
+      <div class="cr">
+        <div class="cl">Working Years <span class="cv" id="vr1">6.5%</span></div>
+        <input type="range" min="3" max="10" step="0.5" value="6.5" oninput="sl('r1',this.value);rebuild()" id="slr1">
+      </div>
+      <div class="cr">
+        <div class="cl">Early Retirement (→ 70) <span class="cv" id="vr2">5.5%</span></div>
+        <input type="range" min="2" max="9" step="0.5" value="5.5" oninput="sl('r2',this.value);rebuild()" id="slr2">
+      </div>
+      <div class="cr">
+        <div class="cl">Late Retirement (70+) <span class="cv" id="vr3">4.5%</span></div>
+        <input type="range" min="1" max="8" step="0.5" value="4.5" oninput="sl('r3',this.value);rebuild()" id="slr3">
+      </div>
+    </div>
+    <div class="cs">
+      <h3>Spending</h3>
+      <div class="cr">
+        <div class="cl">Core Living (2026 $) <span class="cv" id="vspend">$80K</span></div>
+        <input type="range" min="50" max="130" step="1" value="80" oninput="sl('spend',this.value+'K');rebuild()" id="slspend">
+      </div>
+      <div class="cr">
+        <div class="cl">General Inflation <span class="cv" id="vinf">3.0%</span></div>
+        <input type="range" min="1.5" max="5" step="0.5" value="3.0" oninput="sl('inf',this.value);rebuild()" id="slinf">
+      </div>
+    </div>
+    <div class="cs">
+      <h3>Roth Conversion</h3>
+      <div class="cr">
+        <div class="cl">Phase 1: Retirement → 2041 <span class="cv" id="vroth">$150K</span></div>
+        <input type="range" min="10" max="150" step="10" value="150" oninput="sl('rothAmt',this.value+'K');rebuild()" id="slroth">
+      </div>
+      <div class="cr">
+        <div class="cl">Phase 2: 2042 → 2048 <span class="cv" id="vroth2">$75K</span></div>
+        <input type="range" min="0" max="150" step="10" value="75" oninput="sl('rothAmt2',this.value+'K');rebuild()" id="slroth2">
+      </div>
+      <div class="note-box">
+        <strong>Strategy 8 (default):</strong> $150K/yr retirement→2041, then $75K/yr 2042→2048. Maximizes 24% bracket headroom (~$154K/yr). Converts ~$1.73M total, cuts cumulative RMDs by ~$1.47M vs no conversion.<br><br>
+        <strong>Pre-retirement (disability ON):</strong> $20K/yr 2027–2033 at 22% bracket — CPA recommended. Fires when toggle ON.<br><br>
+        <strong>Phase 2 rationale:</strong> Converting at 24–32% in 2042–2048 still beats forced RMDs at 32–35% from 2048 onward.
+      </div>
+    </div>
+    <div class="cs">
+      <h3>Key Assumptions</h3>
+      <div class="asm">
+        <div>Stephen DOB <span>Aug 17 1979</span></div>
+        <div>Picot DOB <span>Feb 26 1975</span></div>
+        <div>Juliana DOB <span>Aug 11 2018</span></div>
+        <div>Stephen High-3 <span>$275,000</span></div>
+        <div>Picot High-3 <span>$185,000</span></div>
+        <div>Scenario 51 <span>27 yrs · pension $73,508/yr at 62 (2041) · no SRS · 10% surv. benefit</span></div>
+        <div>Scenario 54 <span>30 yrs · pension $74,250/yr at MRA 57 (2036) · no SRS · 10% surv. benefit</span></div>
+        <div>Scenario 57 <span>32 yrs · pension $79,607/yr immediate · SRS $28,800/yr · 10% surv. benefit · stmt confirmed</span></div>
+        <div>TSP (5%+5% match) <span>$27,500/yr → portfolio</span></div>
+        <div>403b (1%+4%+1% match) <span>$16,500/yr → portfolio</span></div>
+        <div>Pre-tax deduction <span>$16,500 employee only</span></div>
+        <div>Pre-tax 2026 <span class="hi">$3,087K (TSP×2, 403b×2, trad IRA)</span></div>
+        <div>Taxable 2026 <span class="hi">$939K (brokerage 86%)</span></div>
+        <div>Roth 2026 <span class="hi">$30K + conversions 2027–2048 (toggle-gated)</span></div>
+        <div>Picot SS at FRA <span>$29,400/yr from 2042 (disability → SS retirement)</span></div>
+        <div>Stephen SS at 70 <span>$63,240/yr from 2049 (SSA stmt Apr 2026 confirmed)</span></div>
+        <div>Picot SS (disability OFF) <span>$58,457/yr from 2045</span></div>
+        <div>RMD age <span>Picot 73 (2048) / Stephen 73 (2052)</span></div>
+        <div>IRA surplus <span>→ taxable (over Roth IRA income limit)</span></div>
+        <div>HYSA 2026 <span class="hi">$800K @ 3% compounding</span></div>
+        <div>505 Rental <span>$36,720 (2026) → $46,800/yr from 2027 ($3,900/mo new tenant) / taxable 2043+</span></div>
+        <div>505 dep basis <span>$468K (80% × $585K); shields income through ~2043</span></div>
+        <div>Basement <span>25% primary home / $12K income</span></div>
+        <div>Primary mortgage int <span>75% deductible (25% via basement Sch E)</span></div>
+        <div>109 81st (50%) <span>$24K/yr from 2032 / no escrow until ownership</span></div>
+        <div>111 81st (50%) <span>$24K/yr from 2040 / no escrow until ownership</span></div>
+        <div>Core living <span>$80,000 base (2026$), inflating at S.inf</span></div>
+        <div>Primary escrow <span>$11,851/yr inflation-adjusted</span></div>
+        <div>109 P&amp;I <span>$975/mo → Dec 2032</span></div>
+        <div>111 P&amp;I <span>$850/mo Jun 2026 → Dec 2032</span></div>
+        <div>Juliana gift <span>$18K/yr → custodial Roth (through age 22)</span></div>
+        <div>Home maintenance <span>$1,000/yr flat (recently renovated)</span></div>
+        <div>Statia carrying <span>$2,000/yr from 2030, inflation-adjusted</span></div>
+        <div>Rental reserve <span>8% of gross rent — 505 always, 109 from 2032, 111 from 2040</span></div>
+        <div>Vehicle 2 <span>~$40K 2026$ inflation-adj in 2045</span></div>
+        <div>LTC reserve <span>$300K/person (2026$) — Picot 2058, Stephen 2063</span></div>
+        <div>LTC note <span>FLTCIP suspended; private LTC quotes recommended before 55</span></div>
+        <div>109/111 interest deduction <span>50% share deductible on Sch E (lawyer-drafted loan ✓)</span></div>
+      </div>
+      <div class="warn-box">
+        <strong>⚠ 2037 (Disability ON):</strong> Picot's disability annuity replaced by FERS age-62 recompute ($66,332/yr after 10% survivor benefit) per OPM — hard replacement, not a max().<br><br>
+        <strong>Disability OFF:</strong> $0 annuity 2027–2036, then deferred FERS $33,300/yr at 62. Cumulative loss: ~$848K.<br><br>
+        <strong>Next Year + Disability OFF:</strong> ACA from NEXT_YEAR–2040 (longest gap — up to 14 yrs).<br><br>
+        <strong>Age-51 + Disability OFF:</strong> ACA 2031–2040 (10 yrs) until pension/FEHB at 62.<br><br>
+        <strong>Age-54 + Disability OFF:</strong> ACA 2034–2043 (10 yrs) until Medicare at 65.
+      </div>
+    </div>
+  </div>
+
+  <div class="rcol">
+    <div class="kpi-bar" id="kpibar"></div>
+    <div class="charts-area">
+      <div class="two-col">
+        <div class="chart-card">
+          <div class="chart-title">After-Tax Cash Flow — Surplus / Deficit ($K)</div>
+          <div class="chart-wrap"><canvas id="cfChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title" id="portTitle">Portfolio &amp; Net Worth Trajectory ($M)</div>
+          <div class="chart-wrap"><canvas id="portChart"></canvas></div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Income Stack — All Sources + Spend &amp; Tax Overlay ($K)</div>
+        <div class="chart-wrap" style="height:230px"><canvas id="stackChart"></canvas></div>
+      </div>
+      <div class="table-section">
+        <div class="table-header">Year-by-Year Detail</div>
+        <div class="tscroll">
+          <table class="data-table">
+            <thead><tr>
+              <th>Year</th><th>S/P Age</th>
+              <th>Cash Income</th><th>RMD</th><th>Fed Tax</th><th>VA+FICA+NIIT</th><th>Eff%</th>
+              <th>Housing</th><th>Non-Housing</th><th>HYSA Draw</th><th>Port Draw</th><th>After-Tax CF</th>
+              <th>→ Taxable</th><th>→ HYSA</th>
+              <th>Pre-Tax</th><th>Roth</th><th>Taxable</th><th>HYSA Bal</th><th>Net Worth</th><th>Events</th>
+            </tr></thead>
+            <tbody id="dtable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+// NEXT_YEAR: always Jan 1 of next calendar year — dynamic "bail out tomorrow" stress test
+// Pension = 1.1% × (NEXT_YEAR-2004) yrs × $275K high-3, deferred to age 62 (2041)
+const NEXT_YEAR     = new Date().getFullYear() + 1;
+const NY_SVC_YEARS  = NEXT_YEAR - 2004;
+const NY_PENSION    = Math.round(275000 * 0.011 * NY_SVC_YEARS * 0.90); // 10% survivor benefit reduction
+document.getElementById('btnNY').textContent = `Next Year (${NEXT_YEAR}) — Stress Test`;
+const S = {
+  scenario:'54', inheritance:false, roth:false, pauseJuliana:false, noJuliana:false,
+  picotDisability:true, realTerms:false, ltc:false, vaRentals:true,
+  r1:6.5, r2:5.5, r3:4.5, spend:80, inf:3.0, rothAmt:150, rothAmt2:75
+};
+let CH = {};
+
+// ── Primary home mortgage interest (exact amortization, used as federal tax deduction) ────
+const INT_PRIMARY = {
+  2026:13553,2027:13167,2028:12768,2029:12356,2030:11931,2031:11492,2032:11038,
+  2033:10569,2034:10085,2035:9584,2036:9067,2037:8534,2038:7982,2039:7412,
+  2040:6824,2041:6216,2042:5588,2043:4939,2044:4269,2045:3577,2046:2862,
+  2047:2124,2048:1361,2049:573,2050:17
+};
+// NOTE: 109/111 81st mortgage interest — 50% share deductible on Sch E (lawyer-drafted loan confirmed)
+
+// ── IRS Uniform Lifetime Table (2022 updated) — used for RMD calculation ─────
+const ULT = {
+  72:27.4,73:26.5,74:25.5,75:24.6,76:23.7,77:22.9,78:22.0,79:21.1,
+  80:20.2,81:19.4,82:18.5,83:17.7,84:16.8,85:16.0,86:15.2,87:14.4,
+  88:13.7,89:12.9,90:12.2,91:11.5,92:10.8,93:10.1,94:9.5,95:8.9
+};
+
+// ── Portfolio bucket starting balances (2026) ─────────────────────────────────
+// Pre-tax:  all TSP + 403b accounts + traditional IRA portion (14% of brokerage/IRA)
+// Taxable:  brokerage (86% of $1,091,700); IRA surplus contributions go here (over income limit)
+// Roth:     existing Roth IRA $30K; grows via Roth conversions 2034–2041
+const PORT_PRETAX  = 1040000 + 444000 + 1160000 + 290000 + Math.round(1091700*0.14); // $3,086,838
+const PORT_TAXABLE = Math.round(1091700 * 0.86);  // $938,862
+const PORT_ROTH    = 30000;                        // existing Roth IRA
+
+// ── Fixed constants ───────────────────────────────────────────────────────────
+// Picot FERS annuity: all figures reduced 10% for survivor benefit election
+// (Stephen receives 50% unreduced if Picot dies first — confirm with OPM post-approval)
+const PICOT_Y1_BASE   = 99900;  // $111,000 × 90% — Phase 1 (year 1, before SSDI routing)
+const PICOT_P2_BASE   = 66600;  // $74,000  × 90% — Phase 2 base (2028-2036, before SSDI routing)
+const PICOT_62_RECALC = 66332;  // $73,702  × 90% — age-62 recomputation
+const PICOT_DEFERRED  = 29970;  // $33,300  × 90% — disability OFF deferred pension
+const HC_INF    = 0.05;   // healthcare cost inflation rate (5%/yr)
+const HOME_MAINT = 1000;  // primary home maintenance (flat — recently renovated)
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const fmtM = n => '$' + (n/1e6).toFixed(2) + 'M';
+function fmt(n) {
+  const a = Math.abs(n);
+  if (a >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (a >= 1e3) return '$' + Math.round(n/1000) + 'K';
+  return '$' + Math.round(n);
+}
+// deflate: convert nominal value to real 2026 dollars for display only
+// model math always runs in nominal — this is purely a display transform
+function deflate(value, year) {
+  if (!S.realTerms) return value;
+  return value / Math.pow(1 + S.inf/100, year - 2026);
+}
+
+function sl(key, val) {
+  const sfx = (key==='r1'||key==='r2'||key==='r3'||key==='inf') ? '%' : '';
+  // rothAmt/rothAmt2 sliders map to display elements vroth/vroth2
+  const displayId = key==='rothAmt' ? 'vroth' : key==='rothAmt2' ? 'vroth2' : 'v'+key;
+  document.getElementById(displayId).textContent = val + sfx;
+  if      (key==='r1')       S.r1       = parseFloat(val);
+  else if (key==='r2')       S.r2       = parseFloat(val);
+  else if (key==='r3')       S.r3       = parseFloat(val);
+  else if (key==='spend')    S.spend    = parseInt(val);
+  else if (key==='inf')      S.inf      = parseFloat(val);
+  else if (key==='rothAmt')  S.rothAmt  = parseInt(val);
+  else if (key==='rothAmt2') S.rothAmt2 = parseInt(val);
+}
+
+function setScenario(s) {
+  S.scenario = s;
+  document.getElementById('btn51').classList.toggle('active', s==='51');
+  document.getElementById('btn54').classList.toggle('active', s==='54');
+  document.getElementById('btn57').classList.toggle('active', s==='57');
+  document.getElementById('btnNY').classList.toggle('active', s==='ny');
+  rebuild();
+}
+
+function toggleFlag(k) {
+  S[k] = !S[k];
+  const labels = {
+    inheritance:    ['btnInh',  v => '$2M (2026$) in 2038: '  + (v?'ON':'OFF')],
+    pauseJuliana:   ['btnJul',   v => 'Pause 2034–36: '   + (v?'ON':'OFF')],
+    noJuliana:      ['btnNoJul', v => 'Stop Gift: '        + (v?'ON':'OFF')],
+    picotDisability:['btnDis',  v => 'Disability: '       + (v?'ON':'OFF')],
+    roth:           ['btnRoth', v => 'Roth Conversions: ' + (v?'ON':'OFF')],
+    ltc:            ['btnLtc',  v => 'LTC Reserve: '          + (v?'ON':'OFF')],
+    vaRentals:      ['btnVA',   v => '109/111 Rentals: '      + (v?'ON':'OFF')],
+    realTerms:      ['btnReal', v => v ? 'Real $ (2026)'  : 'Nominal $'],
+  };
+  if (!labels[k]) { console.error('toggleFlag: unknown key', k); return; }
+  const [id, labelFn] = labels[k];
+  const btn = document.getElementById(id);
+  if (!btn) { console.error('toggleFlag: element not found', id); return; }
+  btn.classList.toggle('active', S[k]);
+  btn.textContent = labelFn(S[k]);
+  rebuild();
+}
+
+// ── Federal tax engine (MFJ 2026 brackets, no annual inflation adjustment — conservative) ─
+function fedTaxMFJ(ti) {
+  const brackets = [[23200,.10],[71100,.12],[106750,.22],[182850,.24],[103550,.32],[243750,.35],[Infinity,.37]];
+  let tax = 0, rem = Math.max(0, ti);
+  for (const [sz, rt] of brackets) {
+    if (rem <= 0) break;
+    const chunk = Math.min(rem, sz);
+    tax += chunk * rt;
+    rem -= chunk;
+  }
+  return tax;
+}
+
+// ── Tax calculation ───────────────────────────────────────────────────────────
+// r505tax: 505 rental income taxable only from 2043 (depreciation expires)
+// hysa_inc: taxable each year (interest accrues) but stays in account
+// portDraw: taxable ordinary income (pre-tax bucket withdrawal)
+// rothConv: taxable ordinary income; tax paid from cash flow
+// rmd: fully taxable ordinary income
+function calcTax(year, ageS, stepSalary, picotWages, picotAnnuity, pension, srs,
+                 hysa_inc, r505, r505tax, r109, r111, basement, consulting, ssS, ssP,
+                 portDraw, retired, rothConv, rmd) {
+  const yrs     = year - 2026;
+  const stdDed  = 29200 + 400 * yrs;
+  const pretax  = retired ? 0 : 16500;
+  const primInt = Math.round((INT_PRIMARY[year] || 0) * 0.75);
+
+  const ssGross   = ssS + ssP;
+  const ssTaxable = ssGross * 0.85;
+  const ssBase    = Math.round(168600 * Math.pow(1.03, yrs));
+
+  // Federal AGI: r505tax included from 2043; r505 (full cash) excluded until then
+  const grossOrd = stepSalary + picotWages + picotAnnuity + pension + srs
+    + hysa_inc + r505tax + r109 + r111 + basement + consulting + ssTaxable + portDraw + rothConv + rmd;
+  const fedAGI = Math.max(0, grossOrd - stdDed - pretax - primInt);
+  const fedTax = fedTaxMFJ(fedAGI);
+
+  const vaPensExempt = ageS >= 65 ? 54000 : ageS >= 55 ? 30000 : 0;
+  const vaAGI = Math.max(0, fedAGI - Math.min(pension, vaPensExempt) - ssTaxable);
+  const vaTax = Math.max(0, vaAGI - 17000) * 0.0575;
+
+  const sFICA = Math.min(stepSalary, ssBase) * 0.062
+    + stepSalary * 0.0145
+    + Math.max(0, stepSalary - 200000) * 0.009;
+  const pFICA = Math.min(picotWages, ssBase) * 0.062 + picotWages * 0.0145;
+  const totalFICA = sFICA + pFICA;
+
+  // NIIT: 3.8% surtax on net investment income when MAGI > $250K MFJ
+  // Subject: HYSA interest, rental income (r505tax post-2043, r109, r111, basement), portDraw LTCG
+  // NOT subject: SS, wages, pension/annuity, Roth conversions
+  // In retirement income always exceeds $250K threshold — apply to all investment income
+  const niitBase = retired ? (hysa_inc + r505tax + r109 + r111 + basement + portDraw) : 0;
+  const niit     = Math.round(niitBase * 0.038);
+
+  const totalTax  = fedTax + vaTax + totalFICA + niit;
+
+  // Gross income for effective rate (includes full r505 cash income for display)
+  const grossInc = stepSalary + picotWages + picotAnnuity + pension + srs
+    + hysa_inc + r505 + r109 + r111 + basement + consulting + ssGross + portDraw + rothConv + rmd;
+  const effRate = grossInc > 0 ? totalTax / grossInc : 0;
+
+  return { fedTax, vaTax: Math.round(vaTax), totalFICA, niit, totalTax, effRate };
+}
+
+// ── Core model ────────────────────────────────────────────────────────────────
+function runModel() {
+  const isNY = S.scenario === 'ny';
+  const RETIRE       = isNY ? NEXT_YEAR : S.scenario==='51' ? 2031 : S.scenario==='54' ? 2034 : 2036;
+  // Scenario ny:  dynamic next year, ~22-23 yrs service, deferred pension at 62 (1.1% multiplier)
+  // Scenario 51:  27 yrs service, deferred pension at 62 (1.1% multiplier, no reduction)
+  // Scenario 54:  30 yrs service, deferred pension at MRA 57 (1% × 30 yrs, zero reduction)
+  // Scenario 57:  32 yrs service, immediate pension at MRA 57 (1.1% × 32 yrs)
+  // All figures reduced by 10% for FERS survivor benefit election (Picot receives 50% unreduced if Stephen dies first)
+  // Scenario 57 gross $88,452 confirmed from FERS benefits statement Jan 2025
+  const PENSION_BASE = isNY ? NY_PENSION : S.scenario==='51' ? 73508 : S.scenario==='54' ? 74250 : 79607;
+  const PENSION_START= (isNY || S.scenario==='51') ? 2041 : S.scenario==='54' ? 2036 : RETIRE;
+  const SRS_START    = S.scenario==='57' ? 2036 : 9999; // SRS: age-57 only (immediate pension)
+
+  // ── Three-bucket portfolio ───────────────────────────────────────────────────
+  // pretax:  TSP + 403b + trad IRA — RMD-subject, fully taxable on withdrawal
+  // taxable: brokerage — no RMDs, LTCG on draws (12% effective: 15% × 80% gain ratio)
+  // roth:    Roth IRA — no RMDs, tax-free withdrawals
+  let pretax  = PORT_PRETAX;
+  let taxable = PORT_TAXABLE;
+  let roth    = PORT_ROTH;
+  let hysa    = 800000;
+  const rows  = [];
+
+  for (let year = 2026; year <= 2060; year++) {
+    const ageS = year - 1979;
+    const ageP = year - 1975;
+    const ageJ = year - 2018;
+    const retired  = year >= RETIRE;
+    const inf      = S.inf / 100;
+    const yrs      = year - 2026;
+
+    // ── INCOME ────────────────────────────────────────────────────────────────
+
+    // Stephen salary: flat $275K through 2031, +2%/yr from 2032 onward (scenarios 54/57 only)
+    // Scenario 51: retires Jun 2031, so last full salary year is 2030; 2031 = partial year
+    // Simplification: treat 2031 as last working year at flat $275K (June retirement = ~half year)
+    // We use full year for simplicity — conservative (slightly overstates working-year income)
+    const stepSalary = retired ? 0 : (year <= 2031 ? 275000 : Math.round(275000 * Math.pow(1.02, year-2031)));
+    const stepBonus  = retired ? 0 : 7500;
+
+    // Picot income:
+    //   Disability ON:  2026 salary, 2027 Y1 $99,900 (60%×90% surv.), 2028–2036 $66,600 base COLAd (40%×90%)
+    //                   2037+: FERS recalc $66,332 COLAd ($73,702×90% surv. — age-62 formula)
+    //                   SS disability converts to SS retirement at FRA age 67 (2042) — tracked via ssP
+    //   Disability OFF: 2026 salary only, $0 until 2037, then deferred FERS $29,970 COLAd ($33,300×90%)
+    let picotWages = 0, picotAnnuity = 0;
+    if (year === 2026) {
+      picotWages = 185000;
+    } else if (S.picotDisability) {
+      if (year === 2027)     picotAnnuity = PICOT_Y1_BASE;
+      else if (year < 2037)  picotAnnuity = Math.round(PICOT_P2_BASE * Math.pow(1.025, year-2028));
+      else                   picotAnnuity = Math.round(PICOT_62_RECALC * Math.pow(1.025, year-2037));
+    } else {
+      if (year >= 2037)      picotAnnuity = Math.round(PICOT_DEFERRED * Math.pow(1.025, year-2037));
+    }
+    const picotIncome = picotWages + picotAnnuity;
+
+    // Stephen pension: COLA only after age 62 (2041)
+    let pension = 0;
+    if (year >= PENSION_START) {
+      const colaYrs = Math.max(0, year - Math.max(PENSION_START, 2041));
+      pension = Math.round(PENSION_BASE * Math.pow(1.025, colaYrs));
+    }
+
+    // FERS Supplement: age-57 scenario only, 2036–2040
+    const srs = (S.scenario==='57' && year >= SRS_START && year < 2041) ? 28800 : 0;
+
+    // HYSA: interest compounds in account each year (taxable but not spendable cash)
+    // Balance only drawn for lump sum events (below) or retirement shortfalls
+    if (year === 2032) hysa = Math.max(0, hysa - 166855); // 111 81st payoff + 109 stub
+    if (year === 2038) hysa = Math.max(0, hysa - 200000); // 111 81st construction
+    // LTC self-insure reserve: $300K per person in 2026$, drawn from HYSA
+    // Picot: 2058 (age 83), Stephen: 2063 (age 84) — inflation-adjusted to draw year
+    if (S.ltc && year === 2058) hysa = Math.max(0, hysa - Math.round(300000 * Math.pow(1+inf, 2058-2026)));
+    if (S.ltc && year === 2063) hysa = Math.max(0, hysa - Math.round(300000 * Math.pow(1+inf, 2063-2026)));
+    const hysaIncome = Math.round(hysa * 0.03); // taxable each year; stays in HYSA
+
+    // 505 rental: old tenant $3,060/mo through 2026; new tenant $3,900/mo from Aug 2026
+    // Model simplification: treat 2026 as old rate, 2027+ as new rate ($46,800/yr base)
+    // Inflates at S.inf from 2027; depreciation shields income through 2043
+    const r505    = year <= 2026 ? 36720 : Math.round(46800 * Math.pow(1+inf, year-2027));
+    const r505tax = year >= 2043 ? r505 : 0; // taxable from 2043 when depreciation expires
+    const basement = 12000;  // basement apartment, flat
+    const r109     = (S.vaRentals && year >= 2032) ? Math.round(24000 * Math.pow(1.02, year-2032)) : 0;
+    const r111     = (S.vaRentals && year >= 2040) ? Math.round(24000 * Math.pow(1.02, year-2040)) : 0;
+
+    // Consulting income: through Stephen age 62
+    const consulting = ageS <= 62 ? 7500 : 0;
+
+    // Social Security
+    // Stephen: age 70 in 2049, $63,240/yr (SSA statement Apr 2026: $5,270/mo at 70)
+    const ssS = year >= 2049 ? Math.round(63240 * Math.pow(1.025, year-2049)) : 0;
+    // Picot disability ON:  SS disability converts to SS retirement at FRA age 67 (2042)
+    //                       $29,400/yr ($2,450/mo) per SSA calculator, 2.5% COLA from 2042
+    // Picot disability OFF: would claim SS at 70 (2045), $58,457/yr per SSA estimate
+    const ssP = S.picotDisability
+      ? (year >= 2042 ? Math.round(29400 * Math.pow(1.025, year-2042)) : 0)
+      : (year >= 2045 ? Math.round(58457 * Math.pow(1.025, year-2045)) : 0);
+
+    // Inheritance: $2M in 2026 dollars, inflation-adjusted to 2038 when received
+    const inheritAmt = (S.inheritance && year === 2038)
+      ? Math.round(2000000 * Math.pow(1 + inf, 2038 - 2026)) : 0;
+
+    // Cash income: all spendable income — HYSA interest excluded (stays in account, compounds)
+    const cashIncome = stepSalary + stepBonus + picotIncome + pension + srs
+      + r505 + basement + r109 + r111 + consulting + ssS + ssP;
+
+    // ── SPENDING ──────────────────────────────────────────────────────────────
+
+    const coreLiving    = Math.round(S.spend * 1000 * Math.pow(1+inf, yrs));
+    const mortgage      = year <= 2050 ? 25248 : 0;
+    const escrowPrimary = Math.round(11851 * Math.pow(1+inf, yrs));
+    const pmt109        = year <= 2032 ? 11700 : 0;          // $975/mo through Dec 2032
+    const pmt111        = year === 2026 ? 5950 : year <= 2032 ? 10200 : 0; // $850/mo Jun 2026–Dec 2032
+    // escrow109/111: $0 — not paying property tax until ownership transfers (CPA confirmed)
+    const medOOP        = Math.round((ageS<55?3000:ageS<60?8000:ageS<65?10000:4000) * Math.pow(1+HC_INF, yrs));
+    const s529          = year <= 2036 ? 2400 : 0;
+    // Juliana custodial Roth gift: $18K/yr through age 22 (2040)
+    // noJuliana: stops gift entirely | pauseJuliana: pauses 2034-2036 only
+    const julianaGift = (!S.noJuliana && ageJ <= 22 && !(S.pauseJuliana && year >= 2034 && year <= 2036)) ? 18000 : 0;
+    // ACA premiums: only when NO Picot disability and deferred pension scenario
+    // Picot disability = family FEHB from day 1 in all scenarios → no ACA cost
+    // Scenario ny  disability OFF: ACA NEXT_YEAR–2040 (pension/FEHB resumes at 62 in 2041)
+    // Scenario 51  disability OFF: ACA 2031–2040
+    // Scenario 54  disability OFF: ACA 2034–2043 (Medicare at 65, 2044)
+    // Scenario 57: FEHB from day 1 (MRA immediate pension) → no ACA ever
+    const acaStart = isNY ? NEXT_YEAR : S.scenario==='51' ? 2031 : 2034;
+    const acaEnd   = (isNY || S.scenario==='51') ? 2040 : 2043;
+    const aca = (!S.picotDisability && S.scenario!=='57' && year >= acaStart && year <= acaEnd)
+      ? Math.round(31200 * Math.pow(1+HC_INF, year-acaStart)) : 0;
+
+    // Statia carrying costs: $2,000/yr from 2030, inflation-adjusted
+    const statia = year >= 2030 ? Math.round(2000 * Math.pow(1+inf, year-2030)) : 0;
+
+    // Rental maintenance + vacancy reserve: 8% of gross rent for each active rental
+    // 505: from 2026 (always active); 109: from 2032; 111: from 2040
+    const maint505 = Math.round(r505 * 0.08);
+    const maint109 = year >= 2032 ? Math.round(r109 * 0.08) : 0;
+    const maint111 = year >= 2040 ? Math.round(r111 * 0.08) : 0;
+
+    let oneTime = 0;
+    const events = [];
+    if (year===2027 || year===2028) { oneTime += 10000;  events.push('🏝️ Statia'); }
+    if (year===2029)                { oneTime += 60000;  events.push('🏝️ Statia major'); }
+    if (year===2036)                { oneTime += Math.round(40000 * Math.pow(1+inf, 10));  events.push('🚗 Vehicle 1'); }
+    if (year===2045)                { oneTime += Math.round(40000 * Math.pow(1+inf, 19));  events.push('🚗 Vehicle 2'); }
+
+    // Housing: all property-related fixed costs
+    const housingSpend = mortgage + escrowPrimary + pmt109 + pmt111
+      + HOME_MAINT + statia + maint505 + maint109 + maint111;
+    // Non-housing: core living, healthcare, family, one-time events
+    const nonHousingSpend = coreLiving + medOOP + aca + s529 + julianaGift + oneTime;
+    const totalSpend = housingSpend + nonHousingSpend;
+
+    // ── DRAW SEQUENCING, RMDs & THREE-BUCKET PORTFOLIO ────────────────────────
+
+    const retRate    = retired ? (ageS >= 70 ? S.r3/100 : S.r2/100) : S.r1/100;
+    // Roth conversions — all windows gated behind the Roth toggle (Strategy 8 defaults)
+    // Pre-retirement:  $20K/yr 2027–2033, disability ON (CPA rec, 22% bracket headroom)
+    // Phase 1:         slider 1 (default $150K), retirement → 2041 (~$154K/yr 24% headroom)
+    // Phase 2:         slider 2 (default $75K),  2042 → 2048  (24-32% now < 32-35% RMDs later)
+    const rothConvPre   = (S.roth && S.picotDisability && year >= 2027 && year <= 2033) ? 20000 : 0;
+    const rothConvPost1 = (S.roth && year >= RETIRE && year <= 2041) ? S.rothAmt  * 1000 : 0;
+    const rothConvPost2 = (S.roth && year >= 2042   && year <= 2048) ? S.rothAmt2 * 1000 : 0;
+    const rothConv      = rothConvPre + rothConvPost1 + rothConvPost2;
+
+    // Employer + employee contributions (working years): all go to pre-tax bucket
+    const portContrib = retired ? 0 : 44000;
+    // IRA surplus: above Roth IRA income limit (~$240K MFJ), goes to taxable brokerage
+    // (non-deductible trad IRA or direct brokerage — same net effect at this income)
+
+    // RMDs: mandatory pre-tax draws; Picot age 73 = 2048, Stephen age 73 = 2052
+    // Split pre-tax pool 50/50; each uses own age's ULT factor
+    const rmd = ((ageP >= 73 && ULT[ageP]) ? Math.round(pretax * 0.5 / ULT[ageP]) : 0)
+              + ((ageS >= 73 && ULT[ageS]) ? Math.round(pretax * 0.5 / ULT[ageS]) : 0);
+
+    // ── Pass 1: tax estimate with zero discretionary draws ────────────────────
+    const tax0 = calcTax(year, ageS, stepSalary+stepBonus, picotWages, picotAnnuity,
+      pension, srs, hysaIncome, r505, r505tax, r109, r111, basement, consulting,
+      ssS, ssP, 0, retired, rothConv, rmd);
+
+    // ── Gap calculation ───────────────────────────────────────────────────────
+    // RMD is forced income — counts toward covering the gap; surplus reinvested to taxable
+    const gap = retired ? Math.max(0, totalSpend + tax0.totalTax - cashIncome - rmd) : 0;
+
+    // Draw sequencing: HYSA first, then taxable (lower tax cost), then pre-tax, then Roth last
+    const hysaDraw   = retired ? Math.min(gap, hysa) : 0;
+    const afterHysa  = Math.max(0, gap - hysaDraw);
+    const taxDraw    = retired ? Math.min(afterHysa, taxable) : 0;
+    const afterTax   = Math.max(0, afterHysa - taxDraw);
+    const pretaxDraw = retired ? Math.min(afterTax, pretax) : 0;
+    const rothDraw   = retired ? Math.min(Math.max(0, afterTax - pretaxDraw), roth) : 0;
+
+    // Total discretionary portfolio draw (for tax pass 2 — only pretax draw is taxable)
+    const portDraw = taxDraw + pretaxDraw + rothDraw;
+
+    // ── Pass 2: recalculate tax with actual pretax draw (taxable) ─────────────
+    // taxDraw: 12% effective LTCG (15% rate × 80% gain ratio) — handled via ltcgTax
+    // rothDraw: NOT taxable
+    // pretaxDraw: taxable ordinary income
+    const tax = calcTax(year, ageS, stepSalary+stepBonus, picotWages, picotAnnuity,
+      pension, srs, hysaIncome, r505, r505tax, r109, r111, basement, consulting,
+      ssS, ssP, pretaxDraw, retired, rothConv, rmd);
+
+    // LTCG tax on taxable brokerage draws: 15% rate × 80% gain ratio = 12% effective
+    // All holdings are long-term; ~20% of draws estimated as return of basis
+    const ltcgTax = Math.round(taxDraw * 0.12);
+
+    // ── After-tax cash flow ───────────────────────────────────────────────────
+    const grossCF  = retired ? (cashIncome + rmd + hysaDraw + portDraw) : cashIncome;
+    const annualCF = grossCF - tax.totalTax - ltcgTax - totalSpend;
+
+    // ── Surplus routing ───────────────────────────────────────────────────────
+    const rmdAfterTax = rmd * (1 - tax.effRate);
+    const rmdSurplus  = retired ? Math.max(0, rmdAfterTax - Math.max(0, totalSpend + tax.totalTax - cashIncome)) : 0;
+    const cfSurplus   = Math.max(0, annualCF);
+    const iraContrib  = (!retired && cfSurplus > 0) ? Math.min(cfSurplus, 14000) : 0;
+    const hysaAdd     = Math.max(0, cfSurplus - iraContrib);
+
+    // ── Update balances ───────────────────────────────────────────────────────
+    hysa    = Math.max(0, hysa * 1.03 - hysaDraw) + hysaAdd;
+
+    // Pre-tax: grows at rate, add contributions, subtract RMD + pretax draw + Roth conversion
+    pretax  = Math.max(0, pretax  * (1+retRate) + portContrib - rmd - pretaxDraw - rothConv);
+    // Taxable: grows at rate, add IRA surplus + RMD surplus reinvestment, subtract taxable draw
+    taxable = Math.max(0, taxable * (1+retRate) + iraContrib + rmdSurplus - taxDraw) + inheritAmt;
+    // Roth: grows at rate, add Roth conversions, subtract Roth draws
+    roth    = Math.max(0, roth    * (1+retRate) + rothConv    - rothDraw);
+
+    const portfolio = pretax + taxable + roth;
+    const netWorth  = portfolio + hysa;
+
+    rows.push({
+      year, ageS, ageP, retired,
+      stepSalary, stepBonus, picotWages, picotAnnuity, picotIncome,
+      pension, srs, hysaIncome, r505, r505tax, basement, r109, r111, consulting, ssS, ssP,
+      cashIncome,
+      coreLiving, mortgage, escrowPrimary, pmt109, pmt111,
+      medOOP, aca, s529, julianaGift, oneTime,
+      housingSpend, nonHousingSpend, totalSpend,
+      rmd, hysaDraw, taxDraw, pretaxDraw, rothDraw, portDraw,
+      portContrib, iraContrib, rothConv, inheritAmt, hysaAdd, ltcgTax,
+      pretax, taxable, roth, portfolio, netWorth, hysa,
+      fedTax: tax.fedTax, vaTax: tax.vaTax, fica: tax.totalFICA, niit: tax.niit,
+      totalTax: tax.totalTax, effRate: tax.effRate,
+      annualCF, events
+    });
+  }
+  return rows;
+}
+
+// ── Chart defaults ────────────────────────────────────────────────────────────
+function CD() {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color:'#7a82a0', font:{ family:'DM Mono', size:10 }, boxWidth:10 } },
+      tooltip: { backgroundColor:'#1e2333', titleColor:'#e8e8f0', bodyColor:'#7a82a0', borderColor:'#2a3048', borderWidth:1 }
+    },
+    scales: {
+      x: { ticks:{ color:'#7a82a0', font:{ family:'DM Mono', size:9 }, maxTicksLimit:12 }, grid:{ color:'rgba(42,48,72,.4)' } },
+      y: { ticks:{ color:'#7a82a0', font:{ family:'DM Mono', size:9 } }, grid:{ color:'rgba(42,48,72,.4)' } }
+    }
+  };
+}
+
+// ── Render KPIs ───────────────────────────────────────────────────────────────
+function renderKPIs(rows) {
+  const rr  = rows.find(r => r.retired);
+  const r50 = rows.find(r => r.year === 2050);
+  const r60 = rows.find(r => r.year === 2060);
+  const ret = rows.filter(r => r.retired);
+  const totalDraws = ret.reduce((sum, r) => sum + deflate(r.portDraw, r.year), 0);
+  const tag = S.realTerms ? ' (2026$)' : '';
+
+  // Roth savings: diff 2060 AFTER-TAX net worth vs no-Roth baseline
+  // Key insight: pre-tax accounts carry deferred tax liability (~35% marginal rate on RMDs)
+  // Comparing nominal balances overstates the no-Roth scenario — must haircut pre-tax bucket
+  // After-tax net worth = pretax*(1-PRETAX_HAIRCUT) + roth + taxable*(1-LTCG_RATE) + hysa
+  const PRETAX_HAIRCUT = 0.35; // expected marginal rate on future RMD withdrawals
+  const LTCG_RATE      = 0.12; // effective LTCG rate on taxable draws
+
+  function afterTaxNW(r) {
+    return r.pretax  * (1 - PRETAX_HAIRCUT)
+         + r.roth
+         + r.taxable * (1 - LTCG_RATE)
+         + r.hysa;
+  }
+
+  let rothSavings = 0;
+  if (S.roth) {
+    S.roth = false;
+    const baseRows = runModel();
+    S.roth = true;
+    const base60 = baseRows.find(r => r.year === 2060);
+    rothSavings = deflate(afterTaxNW(r60) - afterTaxNW(base60), 2060);
+  }
+  const rothLabel = S.roth ? `Roth Benefit at 2060${tag}` : `Roth Benefit at 2060`;
+  const rothVal   = S.roth ? fmtM(rothSavings) : 'OFF';
+  const rothClass = !S.roth ? 'hi' : rothSavings > 0 ? 'good' : rothSavings < 0 ? 'bad' : 'warn';
+  const rothSub   = S.roth ? `after-tax NW vs no-conversion` : `Toggle ON to calculate`;
+
+  document.getElementById('kpibar').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Portfolio at Retirement${tag}</div>
+      <div class="kpi-value hi">${fmtM(deflate(rr?.portfolio||0, rr?.year||2034))}</div>
+      <div class="kpi-sub">Year ${rr?.year||'—'}</div></div>
+    <div class="kpi"><div class="kpi-label">Net Worth at 2050${tag}</div>
+      <div class="kpi-value good">${fmtM(deflate(r50?.netWorth||0, 2050))}</div>
+      <div class="kpi-sub">Age ${r50?.ageS}/${r50?.ageP}</div></div>
+    <div class="kpi"><div class="kpi-label">Net Worth at 2060${tag}</div>
+      <div class="kpi-value good">${fmtM(deflate(r60?.netWorth||0, 2060))}</div>
+      <div class="kpi-sub">Age ${r60?.ageS}/${r60?.ageP}</div></div>
+    <div class="kpi"><div class="kpi-label">${rothLabel}</div>
+      <div class="kpi-value ${rothClass}">${rothVal}</div>
+      <div class="kpi-sub">${rothSub}</div></div>
+    <div class="kpi"><div class="kpi-label">Cumulative Port Draws${tag}</div>
+      <div class="kpi-value ${totalDraws===0?'good':totalDraws<500000?'warn':'bad'}">${fmtM(totalDraws)}</div>
+      <div class="kpi-sub">Total drawn from portfolio in retirement</div></div>`;
+}
+
+// ── Render Charts ─────────────────────────────────────────────────────────────
+function renderCF(rows) {
+  const d = CD();
+  const vals = rows.map(r => Math.round(deflate(r.annualCF, r.year) / 1000));
+  const label = S.realTerms ? 'After-Tax CF ($K 2026$)' : 'After-Tax CF ($K)';
+  if (CH.cf) CH.cf.destroy();
+  CH.cf = new Chart(document.getElementById('cfChart').getContext('2d'), {
+    type: 'bar',
+    data: { labels: rows.map(r=>r.year), datasets: [{
+      label, data: vals, borderRadius: 2,
+      backgroundColor: vals.map(v => v>=0 ? 'rgba(122,232,184,.75)' : 'rgba(232,122,122,.75)')
+    }]},
+    options: { ...d, plugins: { ...d.plugins, legend: { display:false } } }
+  });
+}
+
+// ── Monte Carlo simulation for confidence bands ───────────────────────────────
+// Distribution centered on the BASE MODEL glide path rates so the deterministic
+// line sits at the p50 and the band spreads symmetrically around it.
+// Volatility (sd) from 60/40 historical data (1926-2023).
+// Returns and inflation are negatively correlated at -0.15.
+const MC = {
+  // mu_ln set so median = base rate: mu_ln = ln(1 + base_rate)
+  // Early retirement median = S.r2 (5.5%), Late median = S.r3 (4.5%)
+  // These are computed dynamically in runMonteCarlo to respect slider changes
+  sd_r:    0.1059,  // annual std dev, working years + early retirement (60/40 historical)
+  sd_late: 0.0794,  // annual std dev, late retirement 70+ (more conservative allocation)
+  mu_inf:  0.0290,  // log-normal mean inflation
+  sd_inf:  0.0340,  // std dev inflation
+  corr:   -0.15,    // return/inflation negative correlation
+  N:       500      // simulation paths
+};
+
+function boxMuller() {
+  // Box-Muller transform — two independent standard normals
+  const u1 = Math.random(), u2 = Math.random();
+  const z1 = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  const z2 = Math.sqrt(-2 * Math.log(u1)) * Math.sin(2 * Math.PI * u2);
+  return [z1, z2];
+}
+
+function runMonteCarlo(baseRows) {
+  const YEARS = baseRows.length;
+
+  // Median of log-normal = e^mu_ln, so mu_ln = ln(1 + base_rate)
+  // This centers the band exactly on the deterministic base line
+  const mu_working = Math.log(1 + S.r1/100);
+  const mu_early   = Math.log(1 + S.r2/100);
+  const mu_late    = Math.log(1 + S.r3/100);
+  const paths = Array.from({length: MC.N}, () => new Array(YEARS));
+
+  for (let sim = 0; sim < MC.N; sim++) {
+    let portfolio = PORT_PRETAX + PORT_TAXABLE + PORT_ROTH; // matches three-bucket model start
+    let hysa      = 800000;
+
+    for (let i = 0; i < YEARS; i++) {
+      const r = baseRows[i];
+
+      // Correlated stochastic draws (Cholesky decomposition)
+      const [z1, z2] = boxMuller();
+      const z_inf = z1;
+      const z_ret = MC.corr * z1 + Math.sqrt(1 - MC.corr**2) * z2;
+
+      // Stochastic return — median matches base model rate for this phase
+      const sd_r  = r.ageS >= 70 ? MC.sd_late : MC.sd_r;
+      const mu_r  = r.ageS >= 70 ? mu_late : (r.retired ? mu_early : mu_working);
+      const annRet = Math.exp(mu_r + sd_r * z_ret) - 1;
+
+      // Stochastic inflation — affects spending
+      // Use additive inflation difference rather than ratio to avoid division instability
+      const annInf = Math.exp(MC.mu_inf + MC.sd_inf * z_inf) - 1;
+      const baseInf = S.inf / 100;
+      const infDiff = annInf - baseInf; // how much more/less inflation than base
+      const simSpend = r.totalSpend * (1 + infDiff); // adjust spending by inflation delta
+
+      // HYSA lump sum draws (deterministic — same as base model)
+      if (r.year === 2032) hysa = Math.max(0, hysa - 166855);
+      if (r.year === 2038) hysa = Math.max(0, hysa - 200000);
+
+      // Cash income and tax scale with inflation delta too
+      const simCashIncome = r.cashIncome * (1 + infDiff);
+      const simRmd = r.rmd * (1 + infDiff);
+      const tax0 = r.totalTax * (1 + infDiff);
+      const gap = r.retired ? Math.max(0, simSpend + tax0 - simCashIncome - simRmd) : 0;
+      const hysaDraw = r.retired ? Math.min(gap, hysa) : 0;
+      const portDraw = r.retired ? Math.max(0, gap - hysaDraw) : 0;
+
+      // Surplus routing
+      const cfSurplus = Math.max(0, simCashIncome - tax0 - simSpend);
+      const iraContrib = (!r.retired && cfSurplus > 0) ? Math.min(cfSurplus, 14000) : 0;
+      const hysaAdd = Math.max(0, cfSurplus - iraContrib);
+
+      hysa = Math.max(0, hysa * 1.03 - hysaDraw) + hysaAdd;
+      // RMD already factored into gap calculation above — do not subtract again from portfolio
+      // portDraw covers any remaining shortfall after cash income + RMD
+      portfolio = portfolio * (1 + annRet) + r.portContrib + iraContrib
+        - portDraw + r.inheritAmt;
+
+      paths[sim][i] = portfolio / 1e6;
+    }
+  }
+
+  // Extract p10 and p90 at each year
+  const p10 = new Array(YEARS);
+  const p90 = new Array(YEARS);
+  for (let i = 0; i < YEARS; i++) {
+    const vals = paths.map(p => p[i]).sort((a,b) => a-b);
+    p10[i] = +vals[Math.floor(0.10 * MC.N)].toFixed(2);
+    p90[i] = +vals[Math.floor(0.90 * MC.N)].toFixed(2);
+  }
+  return { p10, p90 };
+}
+
+function renderPort(rows) {
+  const { p10, p90 } = runMonteCarlo(rows);
+  const d = CD();
+  const labels = rows.map(r => r.year);
+  const portLabel = S.realTerms ? 'Portfolio ($M 2026$)' : 'Portfolio ($M)';
+  const nwLabel   = S.realTerms ? 'Net Worth ($M 2026$)'  : 'Net Worth ($M)';
+  const hysaLabel = S.realTerms ? 'HYSA ($M 2026$)'       : 'HYSA ($M)';
+  const dp    = rows.map(r => +(deflate(r.portfolio, r.year)/1e6).toFixed(2));
+  const dnw   = rows.map(r => +(deflate(r.netWorth,  r.year)/1e6).toFixed(2));
+  const dhysa = rows.map(r => +(deflate(r.hysa,      r.year)/1e6).toFixed(2));
+  const dp10  = p10.map((v,i) => +(deflate(v*1e6, rows[i].year)/1e6).toFixed(2));
+  const dp90  = p90.map((v,i) => +(deflate(v*1e6, rows[i].year)/1e6).toFixed(2));
+  document.getElementById('portTitle').textContent =
+    S.realTerms ? 'Portfolio, HYSA & Net Worth Trajectory ($M real 2026$)' : 'Portfolio, HYSA & Net Worth Trajectory ($M)';
+  if (CH.port) CH.port.destroy();
+  CH.port = new Chart(document.getElementById('portChart').getContext('2d'), {
+    type: 'line',
+    data: { labels, datasets: [
+      { label: 'p90 Portfolio',
+        data: dp90, borderColor: 'transparent',
+        backgroundColor: 'rgba(232,201,122,.12)',
+        tension: .3, pointRadius: 0, borderWidth: 0, fill: '+1' },
+      { label: 'p10 Portfolio',
+        data: dp10, borderColor: 'rgba(232,201,122,.3)',
+        backgroundColor: 'rgba(232,201,122,.12)',
+        tension: .3, pointRadius: 0, borderWidth: 1,
+        borderDash: [3,3], fill: false },
+      { label: portLabel,
+        data: dp, borderColor: '#e8c97a', backgroundColor: 'transparent',
+        tension: .3, pointRadius: 0, borderWidth: 2, fill: false },
+      { label: hysaLabel,
+        data: dhysa, borderColor: '#7ab8e8', backgroundColor: 'rgba(122,184,232,.06)',
+        tension: .3, pointRadius: 0, borderWidth: 2,
+        borderDash: [5,3], fill: false },
+      { label: nwLabel,
+        data: dnw, borderColor: '#7ae8b8', backgroundColor: 'rgba(122,232,184,.06)',
+        tension: .3, pointRadius: 0, borderWidth: 2, fill: false }
+    ]},
+    options: {
+      ...d,
+      scales: {
+        x: { ...d.scales.x },
+        y: { ...d.scales.y, type: 'logarithmic',
+          ticks: { color:'#7a82a0', font:{family:'DM Mono',size:9},
+            callback: v => v >= 1 ? '$'+v.toFixed(0)+'M' : '' } }
+      },
+      plugins: {
+        ...d.plugins,
+        legend: { labels: {
+          color: '#7a82a0', font: { family:'DM Mono', size:10 }, boxWidth: 10,
+          filter: item => item.label !== 'p90 Portfolio'
+        }}
+      }
+    }
+  });
+}
+
+function renderStack(rows) {
+  const d = CD();
+  const D = (r, v) => Math.round(deflate(v, r.year) / 1000);
+  if (CH.stack) CH.stack.destroy();
+  CH.stack = new Chart(document.getElementById('stackChart').getContext('2d'), {
+    type: 'bar',
+    data: { labels: rows.map(r=>r.year), datasets: [
+      { label:'Stephen Salary+Bonus', data:rows.map(r=>D(r,(r.stepSalary+r.stepBonus))), backgroundColor:'rgba(232,201,122,.5)',  stack:'inc' },
+      { label:'Picot Pension',         data:rows.map(r=>D(r,r.picotIncome)),               backgroundColor:'rgba(122,184,232,.8)',  stack:'inc' },
+      { label:'Stephen Pension',       data:rows.map(r=>D(r,r.pension)),                   backgroundColor:'rgba(232,201,122,.95)', stack:'inc' },
+      { label:'Rentals',               data:rows.map(r=>D(r,(r.r505+r.r109+r.r111+r.basement))), backgroundColor:'rgba(122,232,184,.65)', stack:'inc' },
+      { label:'SS',                    data:rows.map(r=>D(r,(r.ssS+r.ssP))),               backgroundColor:'rgba(200,122,232,.75)', stack:'inc' },
+      { label:'SRS',                   data:rows.map(r=>D(r,r.srs)),                       backgroundColor:'rgba(232,160,122,.75)', stack:'inc' },
+      { label:'RMD',                   data:rows.map(r=>D(r,r.rmd)),                       backgroundColor:'rgba(232,100,100,.65)', stack:'inc' },
+      { label:'Spend+Tax', type:'line',
+        data:rows.map(r=>D(r,(r.totalSpend+r.totalTax))),
+        borderColor:'#e87a7a', backgroundColor:'transparent', tension:.3, pointRadius:0,
+        borderWidth:2, borderDash:[4,3], order:0, stack:undefined, yAxisID:'y' }
+    ]},
+    options: { ...d, scales: {
+      x: { ...d.scales.x, stacked:true },
+      y: { ...d.scales.y, stacked:true, ticks:{ ...d.scales.y.ticks, callback:v=>'$'+v+'K' } }
+    }}
+  });
+}
+
+// ── Render Table ──────────────────────────────────────────────────────────────
+function renderTable(rows) {
+  const RETIRE = S.scenario==='ny' ? NEXT_YEAR : S.scenario==='51' ? 2031 : S.scenario==='54' ? 2034 : 2036;
+  document.getElementById('dtable').innerHTML = rows.map(r => {
+    const tags = [
+      r.year===NEXT_YEAR && S.scenario==='ny' && !S.picotDisability ? '<span class="tag tr">⚠ ACA</span>'  : '',
+      r.year===2044 && S.scenario==='ny'  && !S.picotDisability ? '<span class="tag tb">Medicare</span>' : '',
+      r.year===2031 && S.scenario==='51' && !S.picotDisability ? '<span class="tag tr">⚠ ACA</span>'  : '',
+      r.year===2044 && S.scenario==='51' && !S.picotDisability ? '<span class="tag tb">Medicare</span>' : '',
+      r.year===2034 && S.scenario==='54' && !S.picotDisability ? '<span class="tag tr">⚠ ACA</span>'  : '',
+      r.year===2044 && S.scenario==='54' && !S.picotDisability ? '<span class="tag tb">Medicare</span>' : '',
+      r.year===RETIRE                              ? '<span class="tag ty">↳ RETIRE</span>'      : '',
+      r.year===2032                                ? '<span class="tag tg">109 rental</span>'     : '',
+      r.year===2036 && S.scenario==='54'           ? '<span class="tag ty">Pension</span>'        : '',
+      r.year===2041 && (S.scenario==='51' || S.scenario==='ny') ? '<span class="tag ty">Pension</span>'        : '',
+      r.year===2037 && S.picotDisability           ? '<span class="tag tr">P FERS 62</span>'       : '',
+      r.year===2037 && !S.picotDisability          ? '<span class="tag tg">Picot FERS</span>'     : '',
+      r.year===2040                                ? '<span class="tag tg">111 rental</span>'     : '',
+      r.year===2042 && S.picotDisability          ? '<span class="tag tb">Picot SS (FRA)</span>' : '',
+      r.year===2043                                ? '<span class="tag tr">505 taxable</span>'    : '',
+      r.year===2041 && S.scenario==='57'           ? '<span class="tag tb">SRS ends</span>'       : '',
+      r.year===2048                                ? '<span class="tag tr">⚠ Picot RMD</span>'    : '',
+      r.year===2052                                ? '<span class="tag tr">⚠ Stephen RMD</span>'  : '',
+      r.year===2045 && !S.picotDisability          ? '<span class="tag tb">Picot SS</span>'       : '',
+      r.year===2049                                ? '<span class="tag tb">Stephen SS</span>'     : '',
+      r.year===2058 && S.ltc                       ? '<span class="tag tr">🏥 Picot LTC</span>'  : '',
+      r.year===2063 && S.ltc                       ? '<span class="tag tr">🏥 Stephen LTC</span>': '',
+      r.inheritAmt > 0                             ? '<span class="tag tg">💰 Inh.</span>'        : '',
+      r.events.join(' ')
+    ].join('');
+
+    return `<tr style="${r.retired?'':'opacity:.65'}">
+      <td>${r.year}</td>
+      <td>${r.ageS}/${r.ageP}</td>
+      <td class="hi2">${fmt(deflate(r.cashIncome,r.year))}</td>
+      <td class="${r.rmd>0?'ty':''}">${r.rmd>0 ? fmt(deflate(r.rmd,r.year)) : '—'}</td>
+      <td class="def">${fmt(deflate(r.fedTax,r.year))}</td>
+      <td class="def">${fmt(deflate(Math.round(r.vaTax+r.fica+r.niit),r.year))}</td>
+      <td>${(r.effRate*100).toFixed(1)}%</td>
+      <td>${fmt(deflate(r.housingSpend,r.year))}</td>
+      <td>${fmt(deflate(r.nonHousingSpend,r.year))}</td>
+      <td class="${r.hysaDraw>0?'def':''}">${r.hysaDraw>0 ? fmt(deflate(r.hysaDraw,r.year)) : '—'}</td>
+      <td class="${r.portDraw>0?'def':''}">${r.portDraw>0 ? fmt(deflate(r.portDraw,r.year)) : '—'}</td>
+      <td class="${r.annualCF>=0?'sur':'def'}">${fmt(deflate(r.annualCF,r.year))}</td>
+      <td class="${r.iraContrib>0?'sur':''}">${r.iraContrib>0 ? fmt(deflate(r.iraContrib,r.year)) : '—'}</td>
+      <td class="${r.hysaAdd>0?'sur':''}">${r.hysaAdd>0 ? fmt(deflate(r.hysaAdd,r.year)) : '—'}</td>
+      <td class="hi">${fmt(deflate(r.pretax,r.year))}</td>
+      <td class="hi">${fmt(deflate(r.roth,r.year))}</td>
+      <td class="hi">${fmt(deflate(r.taxable,r.year))}</td>
+      <td class="hi2">${fmt(deflate(r.hysa,r.year))}</td>
+      <td class="sur">${fmt(deflate(r.netWorth,r.year))}</td>
+      <td>${tags}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Main rebuild ──────────────────────────────────────────────────────────────
+function rebuild() {
+  const rows = runModel();
+  renderKPIs(rows);
+  renderCF(rows);
+  renderPort(rows);
+  renderStack(rows);
+  renderTable(rows);
+}
+
+rebuild();
+
+// ── PWA Service Worker Registration ──────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/retirement-planner/sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
